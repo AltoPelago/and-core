@@ -154,23 +154,23 @@ spelling, not a new &ND inline fundamental value type.
 
 ## SANSA interoperability
 
-The published SDK exposes portable AES topology: a `NodeLiteral` owns a `NodeHead`,
-which owns its content and head attribute space. The `NodeHead` scalar value is
-its tag. Native text content has representation kind `StringLiteral`.
+The candidate SDK exposes each intrinsic node as one `NodeLiteral` record.
+The root is `$.document`, its first child is `$.document[0]`, and attributes
+use `.@` at the owning node. Native text has representation kind `StringLiteral`.
 
 ```text
-from $.doc.**%StringLiteral select .
+from $.document.**%StringLiteral select .
 
-from $.doc.**%NodeHead where . == "heading" select { level = .@.level }
+from $.document.**&tag("heading") select { level = .@.level }
 
-from $.doc.**%NodeHead
-where . == "heading" and .@.level == 2
+from $.document.**&tag("heading")
+where .@.level == 2
 select .
 
-from $.doc.**%NodeHead where . == "link" select .@.href
+from $.document.**&tag("link") select .@.href
 
-from $.doc.**%NodeHead
-where . == "todo_item" and (.@.state == |unchecked| or .@.state == |in_progress|)
+from $.document.**&tag("todo_item")
+where .@.state == |unchecked| or .@.state == |in_progress|
 select .@.state
 ```
 
@@ -179,8 +179,8 @@ excludes link destinations, image alt text, opaque code/extension payloads, the
 vocabulary identifier, and a `typed_value`'s native string attribute. Attribute
 selection remains explicit through `.@`. Tests verify that boundary.
 
-Nested navigation also uses ordinary queries: first select a card's `NodeHead`,
-then query `<returned-card-address>.**%NodeHead` for headings beneath that card.
+Nested navigation also uses ordinary queries: first select a card with `&tag("card_block")`,
+then query `<returned-card-address>.**&tag("heading")` for its headings.
 Tests exercise this sequence without a document-specific selector language.
 `queries.mjs` also demonstrates footnotes, extensions, native values, and fallbacks.
 
@@ -211,13 +211,9 @@ These example checks complement the language CTS and run separately in CI.
 
 ## Verification of the reviewed representation
 
-The tests use published AEON lexer/parser/SDK 0.16.0 and the pinned local SANSA
-0.15.0-rc.1 snapshot described in [vendor/README.md](./vendor/README.md). It adds
-public presentation accessors without changing parsers, namespaces, equality,
-or traversal. The snapshot is unpublished; it makes a clean install reproducible
-until a SANSA release exports `@altopelago/sansa/query-metadata`.
-The optional checkout lane repeats these tests against the selected built AEON
-packages. Tests cover the exact checked-in `document.aeon`, not only synthetic trees.
+Tests use the built AEON and SDK-installed SANSA revisions pinned in the
+[example setup](./README.md#run). The bridge and query tests include the exact
+checked-in `document.aeon` and independently authored native input.
 
 Focused interoperability assertions establish that:
 
@@ -225,9 +221,8 @@ Focused interoperability assertions establish that:
   raw SANSA string selections, but the same normalized document and query results.
 - The example's first paragraph retains this direct child sequence:
   string, link node, string, typed-value node, string, image node, string.
-- A `NodeLiteral` container and its `NodeHead` are distinct occurrences. The head
-  owns the ordered content; SANSA selects native strings and node containers by
-  their existing representation kinds without synthetic text nodes.
+- A `NodeLiteral` owns its tag, attributes and direct indexed children. SANSA
+  selects native strings and nodes by representation kind or intrinsic tag.
 - AES accepts an unknown task symbol while vocabulary validation rejects it.
 - A native AEON-authored document can compile and query without `and_version`;
   adding a supported conversion target permits canonical &ND emission.
@@ -262,6 +257,9 @@ Binding addresses identify selected occurrences; computed projections use their
 candidate address and kind `scalar` or `object`, not a fabricated source span.
 Intrinsic data fields named address/kind/value remain unchanged inside the value.
 Annotations are carried on the native value assignment when significant.
+A node result uses `kind = "NodeLiteral"` and `value = [<tag(...)>]` in the
+metadata view. The single-item list preserves the intrinsic tag independently
+from the record's `value` key. The values-only view contains the node directly.
 
 The HTTP response reports `resultFormat`, `valueCount` (displayed elements), and
 `candidateCount` (engine result records). Raw `results` retain SANSA's grouping;

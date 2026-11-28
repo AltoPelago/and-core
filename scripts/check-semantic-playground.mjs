@@ -19,7 +19,7 @@ test('playground converts both ways with the real bridge and runtime', async () 
   assert.equal(backward.verified, true);
 });
 test('playground queries edited Aeon, supports source-free documents, and returns diagnostics', async () => {
-  const source = 'doc=<document@{vocabulary="and-document-semantic-example-2"}(<heading@{level=2}("Native")>)>';
+  const source = '<document@{vocabulary="and-document-semantic-example-2"}(<heading@{level=2}("Native")>)>';
   const result = await executeSemanticRequest('query', { source, query: sample.queries[1].query });
   assert.equal(result.ok, true);
   assert.equal(result.results.length, 1);
@@ -70,8 +70,8 @@ test('highlighting preserves exact source text and escapes markup in all three l
   const text = (html) => html.replace(/<[^>]+>/g, '').replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
   const sources = {
     and: '&ND v2\n\n# Heading\n\n- [x] [= Rich] [~ image.png | alt] [:date = 2026-08-20] <img onerror="bad">\n',
-    aeon: 'doc=<document@{name="<img onerror=bad>"}(<todo_item@{state=|unchecked|}>)>',
-    sansa: 'from $.doc.**%NodeHead where . == "todo_item" and .@.state == |unchecked| select .',
+    aeon: '<document@{name="<img onerror=bad>"}(<todo_item@{state=|unchecked|}>)>',
+    sansa: 'from $.document.**&tag("todo_item") where .@.state == |unchecked| select .',
   };
   for (const [language, source] of Object.entries(sources)) {
     const html = highlight(source, language);
@@ -97,10 +97,35 @@ test('SANSA results are parseable AEON with native projections and selected subt
   const result = await executeSemanticRequest('query', { source: forward.aeon, query: sample.queries[0].query });
   assert.match(result.aeon, /level = 1/);
   assert.doesNotMatch(result.aeon, /level = "1"/);
-  const states = await executeSemanticRequest('query', { source: forward.aeon, query: 'from $.doc.**%NodeHead where . == "todo_item" select { state = .@.state }' });
+  const states = await executeSemanticRequest('query', { source: forward.aeon, query: 'from $.document.**&tag("todo_item") select { state = .@.state }' });
   assert.match(states.aeon, /state = \|unchecked\|/);
-  const dates = await executeSemanticRequest('query', { source: forward.aeon, query: 'from $.doc.**%NodeHead where . == "typed_value" select .@.value' });
+  const dates = await executeSemanticRequest('query', { source: forward.aeon, query: 'from $.document.**&tag("typed_value") select .@.value' });
   assert.match(dates.aeon, /value:date = 2026-08-20/);
+});
+
+test('selected nodes retain their intrinsic tag in both result views', async () => {
+  const runtime = await loadAeon();
+  const source = 'label="🪶"\n<document(<value@{label="first"}("chosen")>, <value>)>';
+  const result = await executeSemanticRequest('query', { source, query: 'from $.document.*&tag("value") select .' });
+  assert.equal(result.ok, true);
+  assert.equal(result.candidateCount, 2);
+  assert.equal(result.valueCount, 2);
+  const parse = (source) => {
+    const parsed = runtime.parse(runtime.tokenize(source).tokens);
+    assert.deepEqual(parsed.errors, []);
+    return parsed.document.bindings[0].value.elements;
+  };
+  const values = parse(result.aeonValues);
+  assert.deepEqual(values.map((node) => [node.type, node.tag]), [['NodeLiteral', 'value'], ['NodeLiteral', 'value']]);
+  assert.equal(values[0].attributes[0].entries.get('label').value.value, 'first');
+  assert.equal(values[0].children[0].value, 'chosen');
+  for (const [index, record] of parse(result.aeon).entries()) {
+    const fields = new Map(record.bindings.map((binding) => [binding.key, binding.value]));
+    assert.equal(fields.get('address').value, `$.document[${index}]`);
+    assert.equal(fields.get('kind').value, 'NodeLiteral');
+    assert.equal(fields.get('value').elements.length, 1);
+    assert.equal(fields.get('value').elements[0].tag, 'value');
+  }
 });
 
 test('Aeon query output preserves numeric precision, Unicode spans, null reasons, non-finite values and symbols', async () => {
@@ -120,7 +145,7 @@ test('Aeon query output preserves numeric precision, Unicode spans, null reasons
 
 test('both result views use a list envelope for the footnote text', async () => {
   const forward = await executeSemanticRequest('convert', { direction: 'to-aeon', source: sample.and });
-  const query = 'from $.doc.**%NodeHead where . == "footnote_definition" select .**';
+  const query = 'from $.document.**&tag("footnote_definition") select .**';
   const result = await executeSemanticRequest('query', { source: forward.aeon, query });
   assert.equal(result.aeonValues, 'results = [\n  "a reusable footnote"\n]\n');
   assert.equal(result.valueCount, 1);
@@ -128,7 +153,7 @@ test('both result views use a list envelope for the footnote text', async () => 
   assert.match(result.aeon, /address = /);
   assert.match(result.aeon, /kind = "StringLiteral"/);
   assert.match(result.aeon, /value = "a reusable footnote"/);
-  const scalar = await executeSemanticRequest('query', { source: forward.aeon, query: 'from $.doc.**%NodeHead where . == "footnote_definition" select concat(.**%StringLiteral, "")' });
+  const scalar = await executeSemanticRequest('query', { source: forward.aeon, query: 'from $.document.**&tag("footnote_definition") select concat(.**%StringLiteral, "")' });
   assert.equal(scalar.aeonValues, result.aeonValues);
 });
 

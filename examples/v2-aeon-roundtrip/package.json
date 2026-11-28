@@ -7,9 +7,6 @@
     "test": "node --test bridge.test.mjs"
   },
   "dependencies": {
-    "@altopelago/aeon-lexer": "0.16.0",
-    "@altopelago/aeon-parser": "0.16.0",
-    "@altopelago/aeon-sdk": "0.16.0",
-    "@altopelago/sansa": "file:vendor/sansa-0.15.0-rc.1-query-metadata.tgz"
+    "@altopelago/aeon-lexer": "0.16.0"
   }
 }

@@ -41,7 +41,8 @@ SANSA editor above results on the right. Narrow screens stack the active panes.
 Switching views retains both documents, the query, and current results; the active
 view is restored with the browser-local draft.
 
-Install the isolated semantic runtime once, then start the existing local server:
+Build the [pinned AEON candidate](../../examples/v2-aeon-roundtrip/README.md#run),
+then install the browser lexer and start the local server:
 
 ```sh
 npm ci --prefix examples/v2-aeon-roundtrip
@@ -76,8 +77,8 @@ this workspace too. An alternate port can be selected with `npm run playground -
   is saved with the local draft. Source/query edits or errors invalidate the cache.
   Intrinsic document fields named `address`, `kind`, or `value` remain data in both
   views. Significant native annotations remain on the value assignment.
-  A selected `NodeHead` displays its tagged content with `kind="NodeHead"` in
-  metadata view. Computed projections use their candidate address and kind
+  A selected node displays `kind = "NodeLiteral"` and its tagged subtree as
+  the single item in the metadata record’s `value` list. Computed projections use their candidate address and kind
   `scalar` or `object`. Projected objects use AEON assignments rather than JSON.
 - Query diagnostics and empty results appear separately from conversion status.
   Results become stale when the Aeon or query text changes.
@@ -100,7 +101,8 @@ selection results do not automatically include all external reference targets.
 The shared AEON highlighter is currently unpublished. Its small MIT renderer is
 vendored with an exact source revision and license under
 [`playground/semantic/vendor/`](../../playground/semantic/vendor/README.md), and uses
-the example's pinned lexer. No sibling checkout or browser CDN is required.
+the example's pinned browser lexer. The semantic runtime uses the configured
+AEON build.
 
 Run the runtime/integration checks with:
 
@@ -213,6 +215,5 @@ and stable list-shaped AEON output in both views. It flattens engine Binding Set
 not native selected collections. Raw engine result grouping remains available in
 the response. A query over every ancestor can still return overlapping text.
 
-The new public SANSA metadata API is included through an integrity-pinned local
-[package snapshot](../../examples/v2-aeon-roundtrip/vendor/README.md), not a
-published release. The example no longer inspects private SANSA properties.
+The example loads SANSA's public query metadata API from the selected AEON
+SDK's installed dependency graph.

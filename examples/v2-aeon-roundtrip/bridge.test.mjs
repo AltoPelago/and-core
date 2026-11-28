@@ -123,7 +123,7 @@ test('direct nesting reconstructs empty sequences and list item roles', () => {
   assert.match(aeon, /<list@\{ordered=false\}\(\s*<list_item\(\s*<paragraph\(\s*"One"/);
   assert.deepEqual(fromAeon(aeon, runtime).document, parseAnd(source, { allowV2: true }).document);
   const empty = toAeon('&ND v2\n');
-  assert.match(empty, /doc:node = <document@\{vocabulary="and-document-semantic-example-2"\}>/);
+  assert.match(empty, /<document@\{vocabulary="and-document-semantic-example-2"\}>/);
   assert.deepEqual(fromAeon(empty, runtime).document, { type: 'document', children: [] });
 });
 
@@ -136,7 +136,7 @@ test('rejects ambiguous roles and the earlier wrapper profile', () => {
 });
 
 
-const envelope = (body) => `and_version="v2"\ndoc:node=${body.replace(/^<document(?=[(>])/, `<document@{vocabulary="${profile}"}`)}`;
+const envelope = (body) => `and_version="v2"\n${body.replace(/^<document(?=[(>])/, `<document@{vocabulary="${profile}"}`)}`;
 
 test('native inline attributes replace parser nodes for every closed scalar family', async () => {
   const fixture = JSON.parse(await read('../../cts/fixtures/v2/strict/accept/v2-inline-typed-value-aeon-scalars.json'));
@@ -146,7 +146,7 @@ test('native inline attributes replace parser nodes for every closed scalar fami
   assert.match(aeon, /value:radix\[2\] = %1011/);
   assert.match(aeon, /value:temperature = 21.5/);
   const { namespace } = runtime.readAeonNamespace(aeon);
-  const values = runtime.evaluateQuery('from $.doc.**%NodeHead where . == "typed_value" select .@.value', namespace);
+  const values = runtime.evaluateQuery('from $.document.**&tag("typed_value") select .@.value', namespace);
   assert.equal(values.ok, true);
   const bindings = values.results.flatMap((result) => result.value.bindings);
   assert.equal(bindings.length, 17);
@@ -221,7 +221,7 @@ test('native prose preserves order and formatting while excluding attribute stri
   assert.match(aeon, /"Read ",\s*<strong\(\s*"the docs"/);
   assert.match(aeon, /<image@/);
   const { namespace } = runtime.readAeonNamespace(aeon);
-  const result = runtime.evaluateQuery('from $.doc.**%StringLiteral select .', namespace);
+  const result = runtime.evaluateQuery('from $.document.**%StringLiteral select .', namespace);
   assert.equal(result.ok, true);
   const prose = result.results.flatMap((entry) => entry.value.bindings.map((binding) => binding.value));
   assert.deepEqual(prose, ['Read ', 'the docs', ' first', 'link', ' ', ' ']);
@@ -238,7 +238,7 @@ test('all four checklist states are native symbols and remain distinct from stri
   for (const state of ['unchecked', 'checked', 'in_progress', 'cancelled']) assert.ok(aeon.includes(`state=|${state}|`));
   assert.deepEqual(fromAeon(aeon, runtime).document, normalizedAst(source));
   const { namespace } = runtime.readAeonNamespace(aeon);
-  const result = runtime.evaluateQuery('from $.doc.**%NodeHead where . == "todo_item" select .@.state', namespace);
+  const result = runtime.evaluateQuery('from $.document.**&tag("todo_item") select .@.state', namespace);
   assert.equal(result.ok, true);
   const states = result.results.flatMap((entry) => entry.value.bindings);
   assert.deepEqual(states.map((binding) => binding.value), ['unchecked', 'checked', 'in_progress', 'cancelled']);
@@ -255,7 +255,7 @@ test('document subtrees identify their vocabulary independently of syntax metada
   assert.match(aeon, /<document@\{vocabulary="and-document-semantic-example-2"\}/);
   assert.doesNotMatch(aeon, /and_profile/);
   const { namespace } = runtime.readAeonNamespace(aeon);
-  const result = runtime.resolveAddress('$.doc[0].@.vocabulary', namespace);
+  const result = runtime.resolveAddress('$.document.@.vocabulary', namespace);
   assert.equal(result.ok, true);
   assert.equal(result.bindings[0].value, profile);
   assert.throws(() => fromAeon(aeon.replace(`vocabulary="${profile}"`, 'vocabulary="unknown"'), runtime), /Unsupported/);
@@ -269,10 +269,10 @@ test('anchors and footnotes keep document-wide identity across container boundar
   assert.throws(() => fromAeon(aeon.replace('href="#inside"', 'href="#missing"'), runtime));
   assert.throws(() => fromAeon(aeon.replace('<footnote_reference@{id="note"}>', '<footnote_reference@{id="missing"}>'), runtime));
   const { namespace } = runtime.readAeonNamespace(aeon);
-  const cards = runtime.evaluateQuery('from $.doc.**%NodeHead where . == "card_block" select .', namespace);
+  const cards = runtime.evaluateQuery('from $.document.**&tag("card_block") select .', namespace);
   assert.equal(cards.ok, true);
   const card = cards.results[0].candidateAddress;
-  const headings = runtime.evaluateQuery(`from ${card}.**%NodeHead where . == "heading" select .@.level`, namespace);
+  const headings = runtime.evaluateQuery(`from ${card}.**&tag("heading") select .@.level`, namespace);
   assert.equal(headings.ok, true);
   assert.equal(headings.results.length, 1);
 });
@@ -285,7 +285,7 @@ test('adjacent string normalization changes document segmentation without redefi
   assert.notDeepEqual(aesSnapshot(split), aesSnapshot(joined));
   const strings = (source) => {
     const { namespace } = runtime.readAeonNamespace(source);
-    const result = runtime.evaluateQuery('from $.doc.**%StringLiteral select .', namespace);
+    const result = runtime.evaluateQuery('from $.document.**%StringLiteral select .', namespace);
     assert.equal(result.ok, true);
     return result.results.flatMap((entry) => entry.value.bindings.map((binding) => binding.value));
   };
@@ -302,21 +302,21 @@ test('adjacent string normalization changes document segmentation without redefi
   assert.deepEqual(strings(normalizeAeon(boundary, runtime)), ['Hello ', 'world']);
 });
 
-test('the exact example preserves mixed-content ordering and distinguishes NodeLiteral from NodeHead in SANSA', async () => {
+test('the exact example exposes intrinsic nodes and their mixed content at direct paths', async () => {
   const source = await read('./document.aeon');
   const { namespace } = runtime.readAeonNamespace(source);
-  const container = runtime.resolveAddress('$.doc[0][1]%NodeLiteral', namespace);
-  const head = runtime.resolveAddress('$.doc[0][1][0]%NodeHead', namespace);
+  const container = runtime.resolveAddress('$.document[1]&tag("paragraph")', namespace);
   assert.equal(container.ok, true);
-  assert.equal(head.ok, true);
   assert.equal(container.bindings.length, 1);
-  assert.equal(head.bindings.length, 1);
   assert.equal(container.bindings[0].representationKind, 'NodeLiteral');
-  assert.equal(head.bindings[0].representationKind, 'NodeHead');
-  assert.equal(head.bindings[0].value, 'paragraph');
-  assert.equal(container.bindings[0].children[0], head.bindings[0]);
+  assert.equal(container.bindings[0].nodeTag, 'paragraph');
+  assert.equal(runtime.resolveAddress('$.document[1][0]', namespace).bindings[0].value, 'Read ');
+  assert.equal(runtime.resolveAddress('$.document[1][1].@.href', namespace).bindings[0].value, '#details');
+  assert.equal(runtime.resolveAddress('$.document[1][1]&key("link")', namespace).bindings.length, 0);
+  assert.equal(runtime.resolveAddress('$.document[1][1]&tag("link")', namespace).bindings.length, 1);
+  assert.equal(runtime.resolveAddress('$.document[1][1]&headTag("link")', namespace).ok, false);
 
-  const result = runtime.evaluateQuery('from $.doc[0][1][0].* select .', namespace);
+  const result = runtime.evaluateQuery('from $.document[1].* select .', namespace);
   assert.equal(result.ok, true);
   const children = result.results.flatMap((entry) => entry.value.bindings);
   assert.deepEqual(children.map((binding) => [binding.representationKind, binding.nodeTag ?? binding.value]), [
@@ -328,10 +328,10 @@ test('the exact example preserves mixed-content ordering and distinguishes NodeL
     ['NodeLiteral', 'image'],
     ['StringLiteral', '.'],
   ]);
-  assert.deepEqual(children, head.bindings[0].children);
+  assert.deepEqual(children, container.bindings[0].children);
 
-  const strings = runtime.evaluateQuery('from $.doc[0][1][0].*%StringLiteral select .', namespace);
-  const nodes = runtime.evaluateQuery('from $.doc[0][1][0].*%NodeLiteral select .', namespace);
+  const strings = runtime.evaluateQuery('from $.document[1].*%StringLiteral select .', namespace);
+  const nodes = runtime.evaluateQuery('from $.document[1].*%NodeLiteral select .', namespace);
   assert.equal(strings.ok, true);
   assert.equal(nodes.ok, true);
   assert.deepEqual(strings.results.flatMap((entry) => entry.value.bindings.map((binding) => binding.value)),
@@ -345,7 +345,7 @@ test('task state membership is vocabulary validation, not native AES symbol pars
   const parsed = runtime.parse(runtime.tokenize(source).tokens);
   assert.equal(parsed.errors.length, 0);
   const { namespace } = runtime.readAeonNamespace(source);
-  const result = runtime.evaluateQuery('from $.doc.**%NodeHead where . == "todo_item" and .@.state == |blocked| select .@.state', namespace);
+  const result = runtime.evaluateQuery('from $.document.**&tag("todo_item") where .@.state == |blocked| select .@.state', namespace);
   assert.equal(result.ok, true);
   assert.equal(result.results.length, 1);
   assert.equal(result.results[0].value.bindings[0].representationKind, 'SymbolicLiteral');
@@ -353,12 +353,13 @@ test('task state membership is vocabulary validation, not native AES symbol pars
 });
 
 test('a source-free AEON document is queryable without inventing an &ND source version', () => {
-  const source = `doc:node=<document@{vocabulary="${profile}"}(<heading@{level=2}("Native document")>)>`;
+  const source = `<document@{vocabulary="${profile}"}(<heading@{level=2}("Native document")>)>`;
   const reports = queryDocument(source, runtime);
   assert.equal(reports.find(({ name }) => name === 'Headings').results.length, 1);
   assert.equal(reports.find(({ name }) => name === 'Prose strings').results[0].value.bindings[0].value, 'Native document');
   // Only the &ND conversion example requires explicit syntax-version metadata.
-  assert.throws(() => fromAeon(source, runtime), /Expected exactly and_version and doc/);
+  assert.throws(() => fromAeon(source, runtime), /Expected exactly and_version and document/);
+  assert.throws(() => fromAeon(`and_version="v2"\ndoc:node=${source}`, runtime), /Invalid AEON/);
   assert.equal(fromAeon(`and_version="v2"\n${source}`, runtime).canonical, '&ND v2\n\n## Native document\n');
 });
 

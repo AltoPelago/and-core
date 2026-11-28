@@ -122,7 +122,7 @@ export function toAeon(source) {
   const canonical = emitCanonical(parsed.document, { profile: 'standalone', version: 'v2' });
   const normalized = parseAnd(canonical, { allowV2: true });
   if (!normalized.ok) throw new Error(`Invalid canonical &ND: ${normalized.errorCode}`);
-  return `and_version = "v2"\n\ndoc:node = ${encode(normalized.document)}\n`;
+  return `and_version = "v2"\n\n${encode(normalized.document)}\n`;
 }
 
 function literal(value) {
@@ -268,14 +268,14 @@ export function fromAeon(source, { tokenize, parse }) {
   const parsed = parse(lexed.tokens);
   if (parsed.errors.length) throw new Error(`Invalid AEON: ${JSON.stringify(parsed.errors)}`);
   const bindings = parsed.document.bindings;
-  if (bindings.length !== 2 || !bindings.some((binding) => binding.key === 'and_version') || !bindings.some((binding) => binding.key === 'doc')) {
-    throw new Error('Expected exactly and_version and doc bindings');
+  if (bindings.length !== 2 || !bindings.some((binding) => binding.key === 'and_version') || !bindings.some((binding) => binding.key === 'document')) {
+    throw new Error('Expected exactly and_version and document bindings');
   }
   const values = new Map(bindings.map((binding) => [binding.key, binding.value]));
   if (literal(values.get('and_version') ?? {}) !== 'v2') {
     throw new Error('Unsupported example profile or &ND version');
   }
-  const document = decode(values.get('doc'), undefined, source);
+  const document = decode(values.get('document'), 'document', source);
   if (document.type !== 'document') throw new Error('Expected a document root');
   // The &ND emitter validates the reconstructed tree, including v2 anchors.
   const canonical = emitCanonical(document, { profile: 'standalone', version: 'v2' });

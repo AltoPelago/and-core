@@ -1,6 +1,6 @@
 and_version = "v2"
 
-doc:node = <document@{vocabulary="and-document-semantic-example-2"}(
+<document@{vocabulary="and-document-semantic-example-2"}(
   <heading@{level=1, autoNumber=true}(
     "Field guide ",
     <anchor@{id="guide"}>
