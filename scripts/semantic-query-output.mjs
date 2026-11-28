@@ -30,7 +30,6 @@ function sourceValues(source, { tokenize, parse }) {
     if (value.span && (value.type?.endsWith('Literal') || ['ObjectNode', 'ListNode', 'TypedValue'].includes(value.type))) {
       values.set(spanKey(value.span), { value });
     }
-    if (value.type === 'NodeLiteral' && value.headSpan) values.set(spanKey(value.headSpan), { value });
     if (value.span && value.value && typeof value.value === 'object' && 'datatype' in value) {
       values.set(spanKey(value.span), value);
     }
@@ -80,17 +79,19 @@ export function renderQueryViews(evaluation, source, engine) {
   function bindingValue(binding) {
     const descriptor = index.values.get(binding.span);
     if (descriptor) {
+      if (binding.representationKind === 'NodeLiteral') return { head: '', text: index.slice(descriptor.value.span) };
       const attrs = (descriptor.attributes ?? []).map((group) => index.slice(group.span)).join('');
       return { head: attrs + annotation(descriptor.datatype), text: index.slice(descriptor.value.span) };
     }
     // Computed binding sets may not have source provenance. Retain their exposed
     // native kinds rather than guessing from displayed strings.
-    const kind = binding.scalarKind ?? ({ StringLiteral: 'string', NumberLiteral: 'number', BooleanLiteral: 'boolean', SymbolicLiteral: 'symbol', NodeHead: 'string' }[binding.representationKind]);
+    const kind = binding.scalarKind ?? ({ StringLiteral: 'string', NumberLiteral: 'number', BooleanLiteral: 'boolean', SymbolicLiteral: 'symbol' }[binding.representationKind]);
     if (kind) return { head: metadataAnnotation(binding), text: scalar(binding.value, { ...binding, kind }, engine) };
     if (['ListNode', 'TupleLiteral', 'ObjectNode'].includes(binding.representationKind)) {
       const children = binding.children ?? [];
       const parts = children.map((child) => {
         const value = bindingValue(child);
+        if (child.representationKind === 'NodeLiteral') return value.text;
         return binding.representationKind === 'ObjectNode' ? `${key(child.name)}${value.head} = ${value.text}` : value.head ? `${value.head} = ${value.text}` : value.text;
       });
       const [open, close] = binding.representationKind === 'ObjectNode' ? ['{', '}'] : binding.representationKind === 'TupleLiteral' ? ['(', ')'] : ['[', ']'];
@@ -118,7 +119,7 @@ export function renderQueryViews(evaluation, source, engine) {
     valueCount: rows.length,
     candidateCount: evaluation.results.length,
     aeon: document(rows.map(({ address, kind, head, text }) =>
-      `{ address = ${quote(address)}, kind = ${quote(kind)}, value${head} = ${text} }`)),
+      `{ address = ${quote(address)}, kind = ${quote(kind)}, value${head} = ${kind === 'NodeLiteral' ? `[${text}]` : text} }`)),
     aeonValues: document(rows.map(({ head, text }) => head ? `${head} = ${text}` : text)),
   };
 }

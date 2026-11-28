@@ -59,19 +59,18 @@ This is analogous to the `fmt-md-model` design:
 
 ## 4. Root
 
-The root should be a top-level AEON `node` binding with tag `document`.
+The root is a top-level intrinsic `<document>` node at `$.document`.
 
 Example:
 
 ```aeon
-doc:node = <document(
+<document(
   <heading@{level:number=1}("Hello World")>,
   <paragraph("This is ", <strong("important")>, ".")>
 )>
 ```
 
-If no explicit root key is provided, a future `fmt.and` model package should select the first
-top-level `document` node not under reserved `aeon:` bindings.
+The `document` tag supplies the root key.
 
 ---
 

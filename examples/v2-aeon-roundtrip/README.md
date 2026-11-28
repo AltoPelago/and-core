@@ -14,10 +14,22 @@ Inspect the three stages:
 
 ## Run
 
-From the `and-core` repository root, using Node.js 22 or newer:
+Use Node.js 22.14 or newer. The semantic runtime used by CI is AEON
+[`e5f3fe6`](https://github.com/AltoPelago/aeon/commit/e5f3fe6c0d03f45faaeb4681a8ac7c3279621fc0)
+with its lockfile-selected SANSA
+[`eb31cd0`](https://github.com/AltoPelago/sansa/commit/eb31cd0d7b9d926663896de7530706ed71229ac5).
+Build that revision from its TypeScript workspace:
 
 ```sh
-npm ci --prefix examples/v2-aeon-roundtrip
+corepack pnpm install --frozen-lockfile
+corepack pnpm --filter '@altopelago/aeon-sdk...' build
+```
+
+From the `and-core` repository root, set `AND_AEON_TYPESCRIPT_ROOT` to the built
+AEON `implementations/typescript` directory if AEON is outside the sibling
+`../aeon` checkout. Then run:
+
+```sh
 npm run example:aeon-roundtrip
 npm run check:example-aeon-roundtrip
 ```
@@ -29,18 +41,17 @@ queries with match counts. To regenerate the checked-in outputs:
 npm run example:aeon-roundtrip -- --write
 ```
 
-Dependencies are isolated to this example and pinned in its lockfile. The core
-&ND package and public API remain dependency-free. To select a built AEON
-TypeScript checkout for lexer/parser/SDK, set `AND_AEON_TYPESCRIPT_ROOT` relative
-to the working directory; the example's installed SANSA package is still used.
-Missing dependencies fail explicitly.
+The example loads the lexer, parser and SDK from the selected candidate.
+SANSA evaluation and metadata access use the shared instance installed by that
+SDK. The browser highlighter installs its lexer separately with
+`npm ci --prefix examples/v2-aeon-roundtrip`. The core &ND package remains dependency-free.
 
 ## Semantic representation
 
 ```aeon
 and_version = "v2"
 
-doc:node = <document@{vocabulary="and-document-semantic-example-2"}(
+<document@{vocabulary="and-document-semantic-example-2"}(
   <heading@{level=1}("Hello")>,
   <paragraph("Read ", <strong("the docs")>, " first.")>,
   <todo_list(
@@ -69,27 +80,28 @@ reference relationships, native scalar semantics, and opaque code/extension text
 
 ## Query with SANSA
 
-The SDK's portable AES namespace exposes node tags as `NodeHead` values, with
-attributes in their head attribute space. Native content strings are selected
-through ordinary `StringLiteral` traversal, without entering attribute spaces:
+The root is `$.document`, its vocabulary identifier is
+`$.document.@.vocabulary`, and its first child is `$.document[0]`. Use
+`&tag("…")` to filter intrinsic node tags. Structural `StringLiteral`
+traversal stays outside attributes.
 
 ```text
-from $.doc.**%StringLiteral select .
+from $.document.**%StringLiteral select .
 
-from $.doc.**%NodeHead
-where . == "todo_item" and .@.state == |unchecked|
+from $.document.**&tag("todo_item")
+where .@.state == |unchecked|
 select .
 
-from $.doc.**%NodeHead
-where . == "heading" and .@.level == 2
+from $.document.**&tag("heading")
+where .@.level == 2
 select { level = .@.level }
 ```
 
 [queries.mjs](./queries.mjs) also queries links, footnotes, extensions, native values,
 and fallback fragments. Tests compare query results from equivalent hand-authored
 AEON and &ND-derived documents, including native prose and all four task symbols.
-They also verify the exact example's mixed string/node ordering, the distinction
-between node containers and heads, and adjacent-string normalization. Raw AES
+They also verify direct child addresses, mixed string/node ordering, and
+adjacent-string normalization. Raw AES
 segmentation remains observable; normalize first for segmentation-independent
 prose query results.
 
@@ -103,5 +115,4 @@ The [machine-readable vocabulary](./vocabulary.json) pins the accepted nodes,
 attributes and containment; incompatible changes require a new vocabulary ID.
 The [query cookbook](./QUERIES.md) contains all 19 playground presets.
 Both result views use the stable `and-query-results-v1` list envelope.
-The example uses a [pinned unpublished SANSA snapshot](./vendor/README.md) for
-its public query metadata API; no private SANSA properties are read by the adapter.
+The renderer uses the candidate SANSA build's public query metadata API.

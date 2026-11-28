@@ -8,8 +8,7 @@ AEON document without implicit normalization. Run from the Query view.
 Heading levels as native numeric fields.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "heading"
+from $.document.**&tag("heading")
 select { level = .@.level }
 ```
 
@@ -18,8 +17,8 @@ select { level = .@.level }
 Filter heading nodes by their native numeric level.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "heading" and .@.level == 2
+from $.document.**&tag("heading")
+where .@.level == 2
 select { level = .@.level }
 ```
 
@@ -28,7 +27,7 @@ select { level = .@.level }
 Every structural prose string once; excludes attributes such as alt text, links and code payloads.
 
 ```sansa
-from $.doc.**%StringLiteral
+from $.document.**%StringLiteral
 select .
 ```
 
@@ -37,8 +36,7 @@ select .
 Link targets are properties, selected explicitly through the attribute space.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "link"
+from $.document.**&tag("link")
 select .@.href
 ```
 
@@ -47,8 +45,8 @@ select .@.href
 Unchecked and in-progress task states; checked and cancelled are excluded.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "todo_item" and (.@.state == |unchecked| or .@.state == |in_progress|)
+from $.document.**&tag("todo_item")
+where (.@.state == |unchecked| or .@.state == |in_progress|)
 select .@.state
 ```
 
@@ -57,8 +55,7 @@ select .@.state
 Complete definition subtrees, including rich inline content.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "footnote_definition"
+from $.document.**&tag("footnote_definition")
 select .
 ```
 
@@ -67,8 +64,7 @@ select .
 Reusable footnote IDs; definitions retain their authored positions.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "footnote_reference"
+from $.document.**&tag("footnote_reference")
 select .@.id
 ```
 
@@ -77,8 +73,8 @@ select .@.id
 Filter extensions by name; their text payloads remain opaque.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "extension_block" and .@.name == "chart/pie"
+from $.document.**&tag("extension_block")
+where .@.name == "chart/pie"
 select .@.name
 ```
 
@@ -87,8 +83,7 @@ select .@.name
 Native inline values retain their types and annotations.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "typed_value"
+from $.document.**&tag("typed_value")
 select .@.value
 ```
 
@@ -97,8 +92,7 @@ select .@.value
 Structured extension fallback documents, separate from opaque payload text.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "document_fragment"
+from $.document.**&tag("document_fragment")
 select .
 ```
 
@@ -107,8 +101,7 @@ select .
 Text fragments within each heading, including nested formatting; fragments are not concatenated.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "heading"
+from $.document.**&tag("heading")
 select .**%StringLiteral
 ```
 
@@ -117,8 +110,7 @@ select .**%StringLiteral
 Only prose inside footnote definitions, including formatted descendants.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "footnote_definition"
+from $.document.**&tag("footnote_definition")
 select .**%StringLiteral
 ```
 
@@ -127,8 +119,8 @@ select .**%StringLiteral
 Complete unfinished task subtrees, preserving state and nested document structure.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "todo_item" and (.@.state == |unchecked| or .@.state == |in_progress|)
+from $.document.**&tag("todo_item")
+where (.@.state == |unchecked| or .@.state == |in_progress|)
 select .
 ```
 
@@ -137,8 +129,7 @@ select .
 Image source, accessible description and display intent as a native object.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "image"
+from $.document.**&tag("image")
 select { src = .@.src alt = .@.alt mode = .@.mode }
 ```
 
@@ -147,8 +138,8 @@ select { src = .@.src alt = .@.alt mode = .@.mode }
 Opaque inline and block code text; prose traversal deliberately excludes these attributes.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "code_block" or . == "code"
+from $.document.**%NodeLiteral
+where exists(.&tag("code_block")) or exists(.&tag("code"))
 select .@.text
 ```
 
@@ -157,8 +148,7 @@ select .@.text
 Case-sensitive document-wide anchor identifiers.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "anchor"
+from $.document.**&tag("anchor")
 select .@.id
 ```
 
@@ -167,8 +157,7 @@ select .@.id
 Header and body cell prose in traversal order, including rich inline descendants.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "table_cell"
+from $.document.**&tag("table_cell")
 select .**%StringLiteral
 ```
 
@@ -177,17 +166,16 @@ select .**%StringLiteral
 Prose within cards, including title, nested blocks and caption.
 
 ```sansa
-from $.doc.**%NodeHead
-where . == "card_block"
+from $.document.**&tag("card_block")
 select .**%StringLiteral
 ```
 
 ## Nodes containing prose
 
-Use exists(selector) to exclude nodes without prose; ancestor nodes overlap.
+Find prose-bearing nodes across the AEON input, including its root nodes. Ancestor results can overlap.
 
 ```sansa
-from $.doc.**%NodeHead
+from $.**%NodeLiteral
 where exists(.**%StringLiteral)
 select .
 ```
