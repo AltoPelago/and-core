@@ -19,7 +19,7 @@ export const queries = [
   {"name": "Anchor IDs", "query": "from $.document.**&tag(\"anchor\") select .@.id", "description": "Case-sensitive document-wide anchor identifiers.", "exampleCandidateCount": 2},
   {"name": "Table cell text", "query": "from $.document.**&tag(\"table_cell\") select .**%StringLiteral", "description": "Header and body cell prose in traversal order, including rich inline descendants.", "exampleCandidateCount": 4},
   {"name": "Card text", "query": "from $.document.**&tag(\"card_block\") select .**%StringLiteral", "description": "Prose within cards, including title, nested blocks and caption.", "exampleCandidateCount": 1},
-  {"name": "Nodes containing prose", "query": "from $.document.**%NodeLiteral where exists(.**%StringLiteral) select .", "description": "Use exists(selector) to exclude nodes without prose; ancestor nodes overlap."},
+  {"name": "Nodes containing prose", "query": "from $.**%NodeLiteral where exists(.**%StringLiteral) select .", "description": "Find prose-bearing nodes across the AEON input, including its root nodes. Ancestor results can overlap.", "exampleCandidateCount": 36},
 ];
 
 export function queryDocument(source, { readAeonNamespace, evaluateQuery }) {

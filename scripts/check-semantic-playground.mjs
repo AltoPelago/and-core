@@ -229,6 +229,16 @@ test('document cookbook queries assert expected content and both outputs parse a
   }
 });
 
+test('the prose-bearing node preset includes authored roots once', async () => {
+  const source = '<document(<heading("First")>, <empty>)>\n<appendix(<heading("Second")>)>';
+  const preset = sample.queries.find(({ name }) => name === 'Nodes containing prose');
+  const result = await executeSemanticRequest('query', { source, query: preset.query });
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.results.map(({ candidateAddress }) => candidateAddress), [
+    '$.document', '$.document[0]', '$.appendix', '$.appendix[0]',
+  ]);
+});
+
 test('derived native projections use the public metadata API with no private property access', async () => {
   const source = await fs.readFile(new URL('./semantic-query-output.mjs', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /__sansa|Object\.getOwnPropertyDescriptor/);

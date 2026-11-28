@@ -172,10 +172,10 @@ select .**%StringLiteral
 
 ## Nodes containing prose
 
-Use exists(selector) to exclude nodes without prose; ancestor nodes overlap.
+Find prose-bearing nodes across the AEON input, including its root nodes. Ancestor results can overlap.
 
 ```sansa
-from $.document.**%NodeLiteral
+from $.**%NodeLiteral
 where exists(.**%StringLiteral)
 select .
 ```
