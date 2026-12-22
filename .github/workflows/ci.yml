@@ -53,11 +53,11 @@ jobs:
       - name: Check playground wiring
         run: npm run playground:check
 
-      - name: Check out the intrinsic AEON candidate
+      - name: Check out AEON 0.21.0
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
           repository: AltoPelago/aeon
-          ref: e5f3fe6c0d03f45faaeb4681a8ac7c3279621fc0
+          ref: 23a6c712cf6a0e3542f3205ae43e87c3289cab4b
           path: .aeon-candidate
           persist-credentials: false
 

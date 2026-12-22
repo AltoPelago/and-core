@@ -7,6 +7,6 @@
     "test": "node --test bridge.test.mjs"
   },
   "dependencies": {
-    "@altopelago/aeon-lexer": "0.16.0"
+    "@altopelago/aeon-lexer": "0.21.0"
   }
 }

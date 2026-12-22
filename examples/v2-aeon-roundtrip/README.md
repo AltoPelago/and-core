@@ -14,10 +14,8 @@ Inspect the three stages:
 
 ## Run
 
-Use Node.js 22.14 or newer. The semantic runtime used by CI is AEON
-[`e5f3fe6`](https://github.com/AltoPelago/aeon/commit/e5f3fe6c0d03f45faaeb4681a8ac7c3279621fc0)
-with its lockfile-selected SANSA
-[`eb31cd0`](https://github.com/AltoPelago/sansa/commit/eb31cd0d7b9d926663896de7530706ed71229ac5).
+Use Node.js 22.14 or newer. CI uses [AEON 0.21.0](https://github.com/AltoPelago/aeon/commit/23a6c712cf6a0e3542f3205ae43e87c3289cab4b)
+with its lockfile-selected SANSA 0.17.0.
 Build that revision from its TypeScript workspace:
 
 ```sh
